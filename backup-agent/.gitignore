@@ -1,0 +1,5 @@
+.env
+backups/
+backup.key
+__pycache__/
+*.pyc
