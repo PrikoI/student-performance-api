@@ -11,6 +11,8 @@ AI_ENCRYPTION_KEY is a persistent Fernet key, kept in Render secrets, not source
 Interactive API: /docs. Administrator AI settings UI: /admin. Health: /health.
 Render start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
 
+Experimental independent laptop database node: see [local-node/README.md](local-node/README.md). The live site still uses Supabase unless `PERFECTA_RPC_URL` and `PERFECTA_RPC_KEY` are explicitly configured after a verified migration.
+
 ## Authentication and ownership
 POST /auth/register: {email,password,full_name}. POST /auth/login: {email,password}.
 Both return session_token, student_id, account_id. Send Authorization: Bearer <session_token>.

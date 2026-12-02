@@ -10,7 +10,7 @@ This is a standalone application for a personal Windows or Linux computer. It is
 4. Set `PERFECTA_BACKUP_DIR` to a directory outside Git. Set `PERFECTA_BACKUP_KEY_FILE` to a local key path and run `python agent.py init-key`. Keep a second copy of that key offline. Do not put it in Git or on Render.
 5. Run `python agent.py backup`, then `python agent.py verify <generated-file.dump.enc>`.
 
-`pg_dump` includes database tables, data, functions and schema objects accessible to the database role. It does not back up Supabase Storage file contents, dashboard settings, Render secrets, or every platform-managed role/configuration. Keep separate copies of those if used. `--no-owner --no-acl` makes the archive easier to restore elsewhere but does not preserve ownership and grants.
+`pg_dump` includes Perfecta's `public` and `private` schemas: tables, data, and functions accessible to the database role. This is a **portable application backup**, not a whole-Supabase-project backup. It does not include Supabase-managed Auth, Storage, Realtime, dashboard settings, Render secrets, or platform-managed roles/configuration. Keep separate copies of those if used. `--no-owner --no-acl` makes the archive easier to restore elsewhere but does not preserve ownership and grants. The separate `local-node` directory contains the independent database and API service.
 
 ## Local API for future admin integration
 

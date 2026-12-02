@@ -1,0 +1,7 @@
+.env
+data/
+*.dump
+__pycache__/
+*.pyc
+server.key
+server.crt

@@ -49,12 +49,14 @@ async def guard(request:Request,call_next):
     return response
 
 async def rpc(name,body):
-    url=os.environ.get("SUPABASE_URL")
-    key=os.environ.get("SUPABASE_PUBLISHABLE_KEY")
+    local_url=os.environ.get("PERFECTA_RPC_URL")
+    url=local_url or os.environ.get("SUPABASE_URL")
+    key=os.environ.get("PERFECTA_RPC_KEY") if local_url else os.environ.get("SUPABASE_PUBLISHABLE_KEY")
     if not url or not key:raise HTTPException(503,"Database configuration missing")
     try:
         async with httpx.AsyncClient(timeout=20,follow_redirects=False) as client:
-            r=await client.post(url+"/rest/v1/rpc/"+name,headers={"apikey":key},json=body)
+            path="/rpc/" if local_url else "/rest/v1/rpc/"
+            r=await client.post(url.rstrip("/")+path+name,headers={"apikey":key},json=body)
     except httpx.HTTPError:raise HTTPException(503,"Database unavailable")
     if r.is_error:
         payload=r.json() if r.headers.get("content-type","").startswith("application/json") else {}

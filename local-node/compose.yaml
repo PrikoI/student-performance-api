@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:17.11-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: perfecta
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:?Set LOCAL_DB_PASSWORD in .env}
+    volumes:
+      - ./data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d perfecta"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    # PostgreSQL stays inside Docker; it is never published to the LAN.
+
+  api:
+    image: postgrest/postgrest:v16.6
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgres://postgres:${LOCAL_DB_PASSWORD:?Set LOCAL_DB_PASSWORD in .env}@db:5432/perfecta
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: local_api
+      PGRST_DB_POOL: 5
+      PGRST_SERVER_PORT: 3000
+    ports:
+      - "127.0.0.1:8766:3000"

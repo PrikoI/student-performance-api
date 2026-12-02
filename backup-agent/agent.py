@@ -60,10 +60,17 @@ def make_backup():
 
 def _make_backup():
     env = database_env()
-    key = key_bytes()
     executable = shutil.which("pg_dump")
     if not executable:
         raise RuntimeError("pg_dump is not installed or not on PATH")
+    # Only Perfecta-owned schemas are portable to the independent laptop node.
+    # Supabase-managed auth/storage/realtime schemas require separate services.
+    command = [executable, "--format=custom", "--no-owner", "--no-acl", "--schema=public", "--schema=private", "--host", env["PGHOST"], "--port", env.get("PGPORT", "5432"), "--username", env["PGUSER"], "--dbname", env["PGDATABASE"]]
+    return encrypt_dump(command, env, env["PGHOST"])
+
+
+def encrypt_dump(command, env, source_host):
+    key = key_bytes()
     directory = backup_dir()
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     name = f"perfecta-{stamp}-{secrets.token_hex(4)}.dump.enc"
@@ -75,7 +82,6 @@ def _make_backup():
     size = 0
     prefix = b""
     stderr_file = tempfile.TemporaryFile()
-    command = [executable, "--format=custom", "--no-owner", "--no-acl", "--host", env["PGHOST"], "--port", env.get("PGPORT", "5432"), "--username", env["PGUSER"], "--dbname", env["PGDATABASE"]]
     process = None
     try:
         with temporary.open("xb") as output:
@@ -102,7 +108,7 @@ def _make_backup():
             output.flush()
             os.fsync(output.fileno())
         os.replace(temporary, destination)
-        manifest = {"file": name, "created_utc": stamp, "source_host": env["PGHOST"], "format": "pg_dump custom + AES-256-GCM", "plaintext_sha256": digest.hexdigest(), "plaintext_bytes": size}
+        manifest = {"file": name, "created_utc": stamp, "source_host": source_host, "format": "pg_dump custom + AES-256-GCM", "plaintext_sha256": digest.hexdigest(), "plaintext_bytes": size}
         manifest_path = destination.with_suffix(destination.suffix + ".json")
         manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         return manifest
