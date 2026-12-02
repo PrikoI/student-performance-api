@@ -4,7 +4,7 @@ This is the first independent database node for Perfecta. It consists of Postgre
 
 ## Requirements
 
-- 64-bit OS with working Docker Compose, enough free disk space for PostgreSQL plus at least two backup copies, and stable power. Check actual G580 RAM/CPU before installing; older configurations may need a lighter native PostgreSQL/PostgREST installation rather than Docker Desktop.
+- 64-bit OS with Docker Compose supporting `docker compose up --wait --wait-timeout`, enough free disk space for PostgreSQL plus at least two backup copies, and stable power. Check actual G580 RAM/CPU before installing; older configurations may need a lighter native PostgreSQL/PostgREST installation rather than Docker Desktop.
 - Python 3.12 and `cryptography==44.0.3` for the encrypted backup/import scripts.
 - A portable Perfecta archive created by `../backup-agent/agent.py backup`. Initial export needs temporary access to Supabase. Once imported, the local node can operate without Supabase.
 
@@ -13,7 +13,7 @@ This is the first independent database node for Perfecta. It consists of Postgre
 1. Copy `.env.example` to `.env` in this directory. Replace `LOCAL_DB_PASSWORD` with a long random **alphanumeric** value. The file is Git-ignored. Do not send it through chat.
 2. Run `docker compose up -d db`.
 3. Make `PERFECTA_BACKUP_DIR` and `PERFECTA_BACKUP_KEY_FILE` point to the same archive directory and key used by `backup-agent`. Keep the key outside Git and keep an offline duplicate.
-4. Run `python restore.py perfecta-<timestamp>.dump.enc`. It verifies the archive, refuses to overwrite an occupied local database, imports the data, applies the API role grants, and starts PostgREST.
+4. Run `python restore.py perfecta-<timestamp>.dump.enc`. It verifies the archive, waits for PostgreSQL to accept TCP connections, refuses to overwrite an occupied local database, imports the data, applies the API role grants, and starts PostgREST. If startup fails or the 120-second readiness wait expires, no import is attempted.
 5. Check `docker compose ps`. The local RPC endpoint is `http://127.0.0.1:8766/rpc/` **on the laptop only**. Verify login and academic data against a test copy before making any live switch.
 
 After migration, run `python backup_local.py` for new encrypted copies **from the local database**. This command never contacts Supabase. Verify each new file with `python ../backup-agent/agent.py verify <filename>` and keep another copy on a separate drive.

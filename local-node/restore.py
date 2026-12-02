@@ -48,7 +48,15 @@ def archive_chunks(filename):
 
 def restore(filename):
     agent.verify_backup(filename)  # Authenticate the whole archive before writing to the DB.
-    compose("up", "-d", "db")
+    try:
+        compose("up", "-d", "--wait", "--wait-timeout", "120", "db")
+    except subprocess.CalledProcessError as exc:
+        detail = (exc.stderr or b"").decode(errors="replace").strip()
+        raise RuntimeError(
+            "Local PostgreSQL did not start or become ready; restore was not started. "
+            "Run `docker compose logs db` from local-node for database logs."
+            + (f"\n{detail}" if detail else "")
+        ) from exc
     check = local_psql("SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','private') AND c.relkind IN ('r','p');\n")
     if int(check.stdout.decode().strip()) != 0:
         raise RuntimeError("Local database already contains Perfecta data; refusing to overwrite it")

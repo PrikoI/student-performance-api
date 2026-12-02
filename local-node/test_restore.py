@@ -37,7 +37,21 @@ class RestoreTests(unittest.TestCase):
             sql.return_value.stdout = b"1\n"
             with self.assertRaisesRegex(RuntimeError, "refusing to overwrite"):
                 restore.restore("test.dump.enc")
-            compose.assert_called_once_with("up", "-d", "db")
+            compose.assert_called_once_with("up", "-d", "--wait", "--wait-timeout", "120", "db")
+            sql.assert_called_once()
+
+    def test_failed_readiness_stops_before_sql(self):
+        from subprocess import CalledProcessError
+
+        error = CalledProcessError(1, ["docker", "compose"], stderr=b"database is unhealthy")
+        with (
+            patch.object(restore.agent, "verify_backup"),
+            patch.object(restore, "compose", side_effect=error),
+            patch.object(restore, "local_psql") as sql,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "database is unhealthy"):
+                restore.restore("test.dump.enc")
+            sql.assert_not_called()
 
 
 if __name__ == "__main__":

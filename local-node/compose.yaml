@@ -9,7 +9,8 @@ services:
     volumes:
       - ./data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d perfecta"]
+      # The temporary server used by initdb only listens on a Unix socket.
+      test: ["CMD-SHELL", 'PGPASSWORD="$$POSTGRES_PASSWORD" pg_isready -h 127.0.0.1 -U postgres -d perfecta']
       interval: 10s
       timeout: 3s
       retries: 10
